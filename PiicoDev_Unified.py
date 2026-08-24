@@ -9,17 +9,17 @@ Changelog:
     - 2023-12-20 M.Taylor - added scan() function for quick userland test of connected i2c modules
 '''
 import os
-_SYSNAME = os.uname().sysname# type: ignore
+_SYSNAME = os.uname().sysname
 compat_ind = 1
 i2c_err_str = 'PiicoDev could not communicate with module at address 0x{:02X}, check wiring'
 setupi2c_str = ', run "sudo curl -L https://piico.dev/i2csetup | bash". Suppress this warning by setting suppress_warnings=True'
 
 if _SYSNAME == 'microbit':
-    from microbit import i2c# type: ignore
-    from utime import sleep_ms# type: ignore
+    from microbit import i2c
+    from utime import sleep_ms
     
 elif _SYSNAME == 'Linux':
-    from smbus2 import SMBus, i2c_msg# type: ignore
+    from smbus2 import SMBus, i2c_msg
     from time import sleep
     from math import ceil
     
@@ -28,7 +28,7 @@ elif _SYSNAME == 'Linux':
 
 else:
     from machine import I2C, Pin
-    from utime import sleep_ms# type: ignore
+    from utime import sleep_ms
 
 class I2CBase:
     def writeto_mem(self, addr, memaddr, buf, *, addrsize=8):
@@ -59,12 +59,12 @@ class I2CUnifiedMachine(I2CBase):
             print('Using supplied bus, sda, and scl to create machine.I2C() with freq: {} Hz'.format(freq))
             self.i2c = I2C(bus, freq=freq, sda=sda, scl=scl)
         elif bus is None and sda is None and scl is None:
-            self.i2c = I2C(0, scl=Pin(17), sda=Pin(16), freq=freq) # RPi Pico in Expansion Board
+            self.i2c = I2C(0, scl=Pin(1), sda=Pin(0), freq=freq) # RPi Pico in Expansion Board
         else:
             raise Exception("Please provide at least bus, sda, and scl")
 
-        self.writeto_mem = self.i2c.writeto_mem# type: ignore
-        self.readfrom_mem = self.i2c.readfrom_mem# type: ignore
+        self.writeto_mem = self.i2c.writeto_mem
+        self.readfrom_mem = self.i2c.readfrom_mem
 
     def write8(self, addr, reg, data):
         if reg is None:
@@ -105,7 +105,7 @@ class I2CUnifiedMicroBit(I2CBase):
         return i2c.read(addr, 2)
             
     def scan(self):
-        print([hex(i) for i in self.i2c.scan()])# type: ignore
+        print([hex(i) for i in self.i2c.scan()])
 
 class I2CUnifiedLinux(I2CBase):
     def __init__(self, bus=None, suppress_warnings=True):

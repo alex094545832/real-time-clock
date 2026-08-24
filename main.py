@@ -2,6 +2,9 @@ from machine import Pin, I2C
 import time
 from PiicoDev_RV3028 import PiicoDev_RV3028
 from ssd1306 import SSD1306_I2C   # or your OLED driver
+from machine import Pin, I2C
+i2c = I2C(0, scl=Pin(1), sda=Pin(0), freq=400000)
+print(i2c.scan())
 
 # --- I2C Setup ---
 
