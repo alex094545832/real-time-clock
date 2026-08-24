@@ -59,7 +59,7 @@ class I2CUnifiedMachine(I2CBase):
             print('Using supplied bus, sda, and scl to create machine.I2C() with freq: {} Hz'.format(freq))
             self.i2c = I2C(bus, freq=freq, sda=sda, scl=scl)
         elif bus is None and sda is None and scl is None:
-            self.i2c = I2C(0, scl=Pin(16), sda=Pin(17), freq=freq) # RPi Pico in Expansion Board
+            self.i2c = I2C(0, scl=Pin(17), sda=Pin(16), freq=freq) # RPi Pico in Expansion Board
         else:
             raise Exception("Please provide at least bus, sda, and scl")
 
