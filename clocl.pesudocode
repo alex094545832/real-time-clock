@@ -1,0 +1,123 @@
+INITIALIZE real-time clock (RTC)
+INITIALIZE OLED display with dimensions 128x64
+INITIALIZE input pins with pull-up resistors: Button_Up, Button_Down, Button_Mode, Button_Set
+INITIALIZE output pin: Buzzer
+
+SET alarm_hour = 7
+SET alarm_minute = 30
+SET alarm_enabled = True
+SET current_mode = 0         // 0 = Normal, 1 = Set Clock, 2 = Set Alarm
+SET setting_part = 0         // 0 = Hour, 1 = Minute
+SET last_minute = -1
+
+FUNCTION show_time():
+    CLEAR display buffer
+    PRINT current RTC time formatted as "HH:MM:SS" on display line 1
+    
+    IF current_mode IS 0 THEN
+        PRINT "Alarm " + formatted alarm time on display line 2
+        IF alarm_enabled IS True THEN
+            PRINT "ON" on display line 3
+        ELSE
+            PRINT "OFF" on display line 3
+        ENDIF
+        
+    ELSE IF current_mode IS 1 THEN
+        PRINT "SET CLOCK" on display line 2
+        IF setting_part IS 0 THEN
+            PRINT "Hour*" on display line 3
+        ELSE
+            PRINT "Minute*" on display line 3
+        ENDIF
+        
+    ELSE IF current_mode IS 2 THEN
+        PRINT "SET ALARM" on display line 2
+        IF setting_part IS 0 THEN
+            PRINT "Hour*" on display line 3
+        ELSE
+            PRINT "Minute*" on display line 3
+        ENDIF
+    ENDIF
+    
+    UPDATE physical display
+ENDFUNCTION
+
+FUNCTION check_alarm():
+    IF alarm_enabled IS True AND current RTC hour EQUALS alarm_hour AND current RTC minute EQUALS alarm_minute THEN
+        TURN ON Buzzer
+    ELSE
+        TURN OFF Buzzer
+    ENDIF
+ENDFUNCTION
+
+FUNCTION handle_buttons():
+    // Handle Mode Selection
+    IF Button_Mode is pressed THEN
+        current_mode = (current_mode + 1) MODULO 3
+        setting_part = 0
+        DELAY for debounce (0.3 seconds)
+    ENDIF
+
+    // Handle Setting Navigation (Hour vs Minute)
+    IF Button_Set is pressed THEN
+        setting_part = (setting_part + 1) MODULO 2
+        DELAY for debounce (0.3 seconds)
+    ENDIF
+
+    // Handle Value Increase
+    IF Button_Up is pressed THEN
+        IF current_mode IS 1 THEN
+            FETCH updated time from RTC
+            IF setting_part IS 0 THEN
+                RTC hour = (RTC hour + 1) MODULO 24
+            ELSE
+                RTC minute = (RTC minute + 1) MODULO 60
+            ENDIF
+            SAVE new time to RTC
+        ELSE IF current_mode IS 2 THEN
+            IF setting_part IS 0 THEN
+                alarm_hour = (alarm_hour + 1) MODULO 24
+            ELSE
+                alarm_minute = (alarm_minute + 1) MODULO 60
+            ENDIF
+        ENDIF
+        DELAY for debounce (0.2 seconds)
+    ENDIF
+
+    // Handle Value Decrease
+    IF Button_Down is pressed THEN
+        IF current_mode IS 1 THEN
+            FETCH updated time from RTC
+            IF setting_part IS 0 THEN
+                RTC hour = (RTC hour - 1) MODULO 24
+            ELSE
+                RTC minute = (RTC minute - 1) MODULO 60
+            ENDIF
+            SAVE new time to RTC
+        ELSE IF current_mode IS 2 THEN
+            IF setting_part IS 0 THEN
+                alarm_hour = (alarm_hour - 1) MODULO 24
+            ELSE
+                alarm_minute = (alarm_minute - 1) MODULO 60
+            ENDIF
+        ENDIF
+        DELAY for debounce (0.2 seconds)
+    ENDIF
+ENDFUNCTION
+
+// Main Execution Loop
+LOOP FOREVER:
+    FETCH current time from RTC
+    
+    // Refresh display if minute changes or if user is editing settings
+    IF RTC minute NOT EQUAL TO last_minute OR current_mode NOT EQUAL TO 0 THEN
+        CALL show_time()
+        last_minute = RTC minute
+    ENDIF
+    
+    CALL check_alarm()
+    CALL handle_buttons()
+    
+    DELAY main loop (0.7 seconds total)
+ENDLOOP
+ 
